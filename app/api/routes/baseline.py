@@ -2,6 +2,7 @@ import logging
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
+from app.core.auth import CurrentUid, ensure_same_user
 from app.models.baseline import BaselineProfile
 from app.services.baseline_repository import save_baseline_profile
 from app.services.baseline_service import BaselineMeasurementError, build_baseline_profile
@@ -12,12 +13,15 @@ logger = logging.getLogger(__name__)
 
 @router.post("/baseline", response_model=BaselineProfile)
 async def create_baseline(
+    uid: CurrentUid,
     user_id: str = Form(...),
     voice_file: UploadFile = File(...),
     face_image: UploadFile | None = File(None),
     face_images: list[UploadFile] | None = File(None),
     face_timeline: str | None = Form(None),
 ) -> BaselineProfile:
+    # 분석·저장 전에 막는다 — 남의 user_id로 그 사람의 baseline을 덮어쓰지 못하게.
+    ensure_same_user(uid, user_id)
     voice_bytes = await voice_file.read()
     uploads = list(face_images or [])
     if face_image is not None:
