@@ -1,13 +1,19 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import FileResponse
 
+from app.core.auth import require_user
 from app.models.video import VideoJobRequest, VideoJobStatus
 from app.services.video_job import VideoJobManager, get_video_jobs
 
 router = APIRouter(prefix="/video", tags=["video"])
 
+# 작업 만들기·진행률은 로그인한 사용자만. 완성된 파일·썸네일·자막 GET은 토큰 없이 연다:
+# 앱이 동영상 플레이어(VideoPlayerController.networkUrl)와 Dio().get으로 직접 불러 헤더를 붙일 수 없고,
+# 외부 API를 부르지 않으며, 주소의 job_id가 uuid4(추측 불가)라 링크 자체가 열쇠 역할을 한다.
+_signed_in = [Depends(require_user)]
 
-@router.post("/jobs", response_model=VideoJobStatus, status_code=202)
+
+@router.post("/jobs", response_model=VideoJobStatus, status_code=202, dependencies=_signed_in)
 async def create_video_job(
     payload: VideoJobRequest,
     background: BackgroundTasks,
@@ -19,7 +25,7 @@ async def create_video_job(
     return jobs.status(job_id)
 
 
-@router.get("/jobs/{job_id}", response_model=VideoJobStatus)
+@router.get("/jobs/{job_id}", response_model=VideoJobStatus, dependencies=_signed_in)
 def get_video_job(
     job_id: str, jobs: VideoJobManager = Depends(get_video_jobs)
 ) -> VideoJobStatus:

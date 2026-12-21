@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     app_name: str = "Oddo AI Server"
     allowed_origins: list[str] = ["*"]
 
+    # 앱 요청의 Firebase ID 토큰 확인(app/core/auth.py). 기본은 켜짐 — 설정을 빠뜨려도
+    # 서버가 열린 채로 배포되지 않게 한다. 로컬에서 curl로 테스트할 때만 false.
+    auth_required: bool = True
+
     # Firestore 쓰기(Firebase Admin SDK)용 서비스 계정 키 경로.
     # Firebase 콘솔 > 프로젝트 설정 > 서비스 계정 > 새 비공개 키 생성 (README.md 참고)
     google_application_credentials: str | None = None

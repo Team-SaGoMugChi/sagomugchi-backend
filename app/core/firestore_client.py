@@ -13,8 +13,8 @@ from firebase_admin import credentials, firestore
 from app.core.config import get_settings
 
 
-@lru_cache
-def get_firestore_client():
+def init_firebase_app() -> None:
+    """Admin SDK 앱을 한 번만 초기화한다. Firestore 쓰기와 ID 토큰 확인(app/core/auth.py)이 같이 쓴다."""
     if not firebase_admin._apps:
         settings = get_settings()
         cred = (
@@ -24,4 +24,8 @@ def get_firestore_client():
         )
         firebase_admin.initialize_app(cred)
 
+
+@lru_cache
+def get_firestore_client():
+    init_firebase_app()
     return firestore.client()
